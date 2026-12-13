@@ -1,0 +1,12 @@
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 88
+target-version = "py312"
+
+[tool.ruff.lint]
+# pycodestyle (E, W), pyflakes (F), bugbear (B), import sırası (I)
+select = ["E", "W", "F", "B", "I"]
+ignore = ["E501"]  # satır uzunluğunu formatter (ruff format) yönetiyor

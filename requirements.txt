@@ -4,5 +4,6 @@ uvicorn[standard]
 
 # Test ve kod kalitesi
 pytest
+pytest-cov
 httpx
 ruff

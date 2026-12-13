@@ -21,7 +21,9 @@ def compute_check_digit(serial: str) -> int:
     """8 haneli seri numarasının kontrol hanesini hesaplar."""
     if len(serial) != 8 or not serial.isdigit():
         raise ValueError("Seri numarası 8 rakamdan oluşmalıdır")
-    total = sum(int(digit) * weight for digit, weight in zip(serial, WEIGHTS))
+    total = sum(
+        int(digit) * weight for digit, weight in zip(serial, WEIGHTS, strict=True)
+    )
     check = 11 - (total % 11)
     if check == 10:
         return 0
