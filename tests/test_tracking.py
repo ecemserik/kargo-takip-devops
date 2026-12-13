@@ -12,7 +12,7 @@ from app.tracking import (
 
 def test_check_digit_standart_ornek():
     # UPU S10 dokümanındaki örnek: 47312482 -> kontrol hanesi 9
-    assert compute_check_digit("47312482") == 8
+    assert compute_check_digit("47312482") == 9
 
 
 def test_check_digit_10_ise_0_olur():
