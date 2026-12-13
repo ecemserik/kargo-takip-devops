@@ -1,0 +1,6 @@
+# Geliştirme, test ve CI için (Docker image'a girmez)
+-r requirements.txt
+pytest
+pytest-cov
+httpx
+ruff
