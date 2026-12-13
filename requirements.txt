@@ -1,9 +1,3 @@
-# Uygulama
+# Uygulamanın çalışması için gerekenler (Docker image'a bunlar girer)
 fastapi
 uvicorn[standard]
-
-# Test ve kod kalitesi
-pytest
-pytest-cov
-httpx
-ruff
