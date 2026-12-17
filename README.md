@@ -75,7 +75,7 @@ kargo-takip-devops/
 ├── docs/                 # Mimari doküman
 │   └── architecture.md
 ├── .github/workflows/    # GitHub Actions CI/CD
-├── Dockerfile            # (5. hafta)
+├── Dockerfile            # Container imajı (python:3.12-slim, non-root)
 ├── requirements.txt      # Python bağımlılıkları
 ├── .gitignore
 └── README.md
@@ -83,26 +83,51 @@ kargo-takip-devops/
 
 ## Kurulum ve Çalıştırma
 
-> Bu bölüm uygulama geliştirildikçe (2. hafta) güncellenecektir.
+### Yerel (Python)
 
 ```bash
 git clone https://github.com/ecemserik/kargo-takip-devops.git
 cd kargo-takip-devops
 python3 -m venv .venv
 source .venv/bin/activate
-pip install -r requirements.txt
+pip install -r requirements-dev.txt
+uvicorn app.main:app --app-dir src --reload
+# http://127.0.0.1:8000/docs
 ```
+
+### Testler
+
+```bash
+ruff check .
+pytest -v --cov=app
+```
+
+### Docker
+
+```bash
+docker build -t kargo-takip:1.0 .
+docker run -d --name kargo -p 8000:8000 kargo-takip:1.0
+docker ps   # STATUS: (healthy)
+```
+
+### Bulut (Render)
+
+Uygulama Render üzerinde Docker runtime ile, Frankfurt bölgesinde ücretsiz planda çalışır. `main` dalına yapılan her merge otomatik deploy tetikler. Render `PORT` ortam değişkenini kendisi verir; Dockerfile bunu okur.
+
+> Not: Ücretsiz planda servis 15 dakika boşta kalınca uyur; ilk istek ~50 sn gecikebilir.
+
+Canlı adres: **https://kargo-takip-devops.onrender.com** · API dokümantasyonu: https://kargo-takip-devops.onrender.com/docs
 
 ## DevOps Yol Haritası
 
 | Hafta | Çalışma | Durum |
 |---|---|---|
-| 1 | Gereksinimler, mimari, Git deposu, README, Kanban | 🔄 |
-| 2 | Temel fonksiyonların ilk sürümü | ⏳ |
-| 3 | Feature branch, Pull Request, merge | ⏳ |
-| 4 | Otomatik testler (pytest), GitHub Actions CI | ⏳ |
-| 5 | Dockerfile, Docker image, container | ⏳ |
-| 6 | Render'a bulut dağıtımı | ⏳ |
+| 1 | Gereksinimler, mimari, Git deposu, README, Kanban | ✅ |
+| 2 | Temel fonksiyonların ilk sürümü | ✅ |
+| 3 | Feature branch, Pull Request, merge | ✅ |
+| 4 | Otomatik testler (pytest), GitHub Actions CI | ✅ |
+| 5 | Dockerfile, Docker image, container | ✅ |
+| 6 | Render'a bulut dağıtımı | ✅ |
 | 7 | CD, health check, loglama, izleme, güvenlik taraması | ⏳ |
 | 8 | Son testler, dokümantasyon, final sunumu | ⏳ |
 
@@ -110,4 +135,5 @@ pip install -r requirements.txt
 
 - **Kanban Panosu:** https://github.com/users/ecemserik/projects/1
 - **Git Deposu:** https://github.com/ecemserik/kargo-takip-devops
-- **Bulut Uygulaması:** _6. haftada eklenecek_
+- **Bulut Uygulaması:** https://kargo-takip-devops.onrender.com
+- **API Dokümantasyonu (Swagger):** https://kargo-takip-devops.onrender.com/docs
