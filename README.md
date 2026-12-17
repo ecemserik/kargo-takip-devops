@@ -77,6 +77,7 @@ kargo-takip-devops/
 ├── .github/workflows/    # GitHub Actions CI/CD
 ├── Dockerfile            # Container imajı (python:3.12-slim, non-root)
 ├── requirements.txt      # Python bağımlılıkları
+├── .env.example          # Ortam değişkenleri örneği
 ├── .gitignore
 └── README.md
 ```
@@ -117,6 +118,26 @@ Uygulama Render üzerinde Docker runtime ile, Frankfurt bölgesinde ücretsiz pl
 > Not: Ücretsiz planda servis 15 dakika boşta kalınca uyur; ilk istek ~50 sn gecikebilir.
 
 Canlı adres: **https://kargo-takip-devops.onrender.com** · API dokümantasyonu: https://kargo-takip-devops.onrender.com/docs
+
+## Ortam Değişkenleri
+
+Yapılandırma koddan ayrıdır ve ortam değişkenleriyle verilir (12-Factor App). Aynı Docker imajı yerelde, CI'da ve Render'da yalnızca bu değerler değiştirilerek çalışır. Geçersiz bir değer verilirse uygulama açılışta hata verip durur. Örnek dosya: [`.env.example`](.env.example).
+
+| Değişken | Varsayılan | Render (production) | Açıklama |
+|---|---|---|---|
+| `APP_ENV` | `development` | `production` | Çalışma ortamı (`development` / `test` / `production`); `GET /` cevabında görünür |
+| `LOG_LEVEL` | `INFO` | `INFO` | Log seviyesi (`DEBUG` … `CRITICAL`) |
+| `SEED_DATA` | `true` | `true` | Veritabanı boşsa örnek gönderiler yüklensin mi |
+| `DB_PATH` | `kargo.db` (Docker: `/app/data/kargo.db`) | `/app/data/kargo.db` | SQLite dosya yolu |
+| `PORT` | `8000` | Render tarafından verilir | Sunucu portu |
+
+```bash
+cp .env.example .env
+uvicorn app.main:app --app-dir src --reload --env-file .env
+docker run --env-file .env -p 8000:8000 kargo-takip:1.0
+```
+
+Gizli bilgiler (ör. deploy hook adresi) depoya yazılmaz: Render'da *Environment* sekmesinde, GitHub'da *Secrets* altında tutulur. `.env` dosyası `.gitignore` ve `.dockerignore` içindedir.
 
 ## DevOps Yol Haritası
 
