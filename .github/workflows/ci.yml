@@ -35,3 +35,48 @@ jobs:
         with:
           name: test-results
           path: test-results.xml
+
+  docker:
+    name: Docker build ve duman testi
+    needs: test # testler geçmeden image build edilmez
+    runs-on: ubuntu-latest
+    steps:
+      - name: Kodu indir
+        uses: actions/checkout@v4
+
+      - name: Docker image build
+        run: docker build -t kargo-takip:${{ github.sha }} .
+
+      - name: Image bilgisi
+        run: docker images kargo-takip
+
+      - name: Container'ı çalıştır
+        run: docker run -d --name kargo -p 8000:8000 kargo-takip:${{ github.sha }}
+
+      - name: Sağlık kontrolünü bekle (healthy)
+        run: |
+          for i in $(seq 1 40); do
+            status=$(docker inspect -f '{{.State.Health.Status}}' kargo)
+            echo "Deneme $i: $status"
+            if [ "$status" = "healthy" ]; then exit 0; fi
+            sleep 2
+          done
+          echo "Container healthy olmadı"
+          exit 1
+
+      - name: Duman testi (smoke test)
+        run: |
+          set -e
+          echo "1) Ana sayfa"
+          curl -fsS http://127.0.0.1:8000/
+          echo
+          echo "2) Örnek gönderi sorgusu -> 200, Teslim edildi"
+          curl -fsS http://127.0.0.1:8000/shipments/KG100000175TR | grep -q TESLIM_EDILDI
+          echo "3) Kontrol hanesi hatalı numara -> 422"
+          code=$(curl -s -o /dev/null -w "%{http_code}" http://127.0.0.1:8000/shipments/KG100000176TR)
+          test "$code" = "422"
+          echo "Tüm duman testleri geçti"
+
+      - name: Container logları
+        if: always()
+        run: docker logs kargo
