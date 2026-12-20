@@ -78,6 +78,7 @@ kargo-takip-devops/
 ├── Dockerfile            # Container imajı (python:3.12-slim, non-root)
 ├── requirements.txt      # Python bağımlılıkları
 ├── .env.example          # Ortam değişkenleri örneği
+├── SECURITY.md           # Güvenlik önlemleri
 ├── .gitignore
 └── README.md
 ```
@@ -125,16 +126,16 @@ Tek bir GitHub Actions iş akışı ([`.github/workflows/ci.yml`](.github/workfl
 
 ```mermaid
 flowchart LR
-    A[Push / PR] --> B[test<br/>Ruff + pytest + kapsam]
-    B --> C[docker<br/>build + healthy + duman testi]
+    A[Push / PR] --> B[test<br/>Ruff + pip-audit + pytest]
+    B --> C[docker<br/>build + Trivy + healthy + duman testi]
     C -->|yalnızca main| D[deploy<br/>Render deploy hook]
     D --> E[doğrulama<br/>/health commit = GITHUB_SHA]
 ```
 
 | Aşama | Ne zaman | Ne yapar |
 |---|---|---|
-| `test` | Her push ve PR | Ruff lint, 69 test, kapsam raporu, JUnit çıktısı |
-| `docker` | `test` geçerse | İmajı build eder, container `healthy` olana kadar bekler, duman testlerini çalıştırır |
+| `test` | Her push ve PR | Ruff lint, `pip-audit` bağımlılık taraması, 69 test, kapsam raporu, JUnit çıktısı |
+| `docker` | `test` geçerse | İmajı build eder, Trivy ile imaj + Dockerfile/gizli bilgi taraması yapar, container `healthy` olana kadar bekler, duman testlerini çalıştırır |
 | `deploy` | Yalnızca `main`'e merge, önceki iki aşama geçerse | Render deploy hook'unu **o commit'e sabitlenmiş** şekilde (`ref=<sha>`) tetikler, ardından canlı `/health` cevabındaki `commit` alanı beklenen commit'e eşit ve `durum` `ok` olana kadar bekler (en çok 10 dk) |
 
 - Render'ın kendi **Auto-Deploy** özelliği kapalıdır; testleri geçmeyen kod canlıya çıkamaz.
@@ -172,6 +173,14 @@ Uygulama birden fazla katmanda izlenir (ayrıntı: [docs/architecture.md](docs/a
 - **CI/CD:** Duman testleri ve deploy sonrası `/health` doğrulaması (bkz. CI/CD Hattı).
 
 > Ücretsiz planda Render 15 dakika istek almayınca servisi uyutur. UptimeRobot'un 5 dakikalık yoklaması servisi uyanık tutar; böylece ilk istekteki ~50 sn gecikme de ortadan kalkar.
+
+## Güvenlik
+
+Ayrıntılar: [SECURITY.md](SECURITY.md). Özet:
+
+- **Bağımlılıklar:** sürümler sabitlenmiş; CI'da `pip-audit` ile açık taraması; Dependabot haftalık güncelleme PR'ları açar.
+- **Container:** `python:3.12-slim`, root olmayan kullanıcı, CI'da **Trivy** imaj taraması (yaması olan HIGH/CRITICAL açık varsa deploy yapılmaz) ve Dockerfile/gizli bilgi taraması.
+- **CI/CD:** tüm GitHub Actions commit SHA'sına sabitlenmiş, iş akışı en az yetkiyle (`contents: read`) çalışır, deploy hook adresi GitHub Secrets'ta tutulur ve biçimi loglara yazılmadan doğrulanır.
 
 ## Ortam Değişkenleri
 
