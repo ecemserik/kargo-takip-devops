@@ -117,17 +117,35 @@ Tabloda olmayan her geçiş `409 Conflict` ile reddedilir.
 | `GET` | `/shipments?status=` | Listeler / filtreler | `200` | `422` geçersiz durum |
 | `GET` | `/health` | Sağlık kontrolü | `200` | `503` veritabanı erişilemiyor |
 
-## 7. Dağıtım Mimarisi (planlanan)
+## 7. Dağıtım ve İzleme Mimarisi
 
 ```mermaid
 flowchart LR
-    DEV[Geliştirici<br/>MacBook] -->|git push| GH[GitHub Repo]
-    GH --> CI[GitHub Actions<br/>Ruff + pytest + Docker build]
-    CI -->|başarılıysa deploy hook| R[Render<br/>Docker container]
-    R --> URL((Herkese açık URL))
-    R --> LOG[Render Logları]
-    MON[Uptime izleme] -->|/health| URL
+    DEV[Geliştirici] -->|PR + merge| GH[GitHub<br/>main]
+    GH --> T[CI: test<br/>Ruff + pytest]
+    T --> D[CI: docker<br/>build + healthy + duman testi]
+    D -->|deploy hook ref=sha| R[Render<br/>Docker container<br/>Frankfurt]
+    R --> URL((kargo-takip-devops<br/>.onrender.com))
+    D -. doğrulama .-> URL
+    R --> LOG[Render Logs<br/>+ Metrics]
+    HC[Render health check] -->|/health| R
+    UR[UptimeRobot<br/>5 dk] -->|/health| URL
+    UR -->|düşerse e-posta| DEV
+    UR --> SP[Herkese açık<br/>durum sayfası]
 ```
+
+İzleme katmanları:
+
+| Katman | Ne kontrol eder | Sıklık | Sorun olursa |
+|---|---|---|---|
+| Docker `HEALTHCHECK` | Container içinden `/health` | 30 sn | Container `unhealthy` olur |
+| CI duman testi | Yeni imajda `/health`, F2 ve 422 senaryosu | Her push/PR | Pipeline kırmızı, deploy yapılmaz |
+| CD doğrulaması | Canlı `/health` commit'i = deploy edilen commit | Her deploy | Deploy aşaması kırmızı |
+| Render health check | Canlı container `/health` | Sürekli | Render yeni sürümü trafiğe almaz / yeniden başlatır |
+| UptimeRobot | Dışarıdan `/health` (HTTP 2xx/3xx) | 5 dk | E-posta uyarısı, durum sayfasında kesinti |
+| Render Logs | Her istek tek satır: `id`, yol, durum, süre (UTC) | Sürekli | 4xx `WARNING`, 5xx `ERROR` olarak aranabilir |
+
+Durum sayfası: https://stats.uptimerobot.com/frMnHTgDhJ
 
 ## 8. Tasarım Kararları
 

@@ -115,7 +115,7 @@ docker ps   # STATUS: (healthy)
 
 Uygulama Render üzerinde Docker runtime ile, Frankfurt bölgesinde ücretsiz planda çalışır. Render `PORT` ortam değişkenini kendisi verir; Dockerfile bunu okur. Deploy'u Render kendi başına değil, aşağıdaki CI/CD hattı tetikler.
 
-> Not: Ücretsiz planda servis 15 dakika boşta kalınca uyur; ilk istek ~50 sn gecikebilir.
+> Not: Ücretsiz planda servis 15 dakika boşta kalınca uyur; UptimeRobot yoklaması bunu büyük ölçüde önler (bkz. İzleme).
 
 Canlı adres: **https://kargo-takip-devops.onrender.com** · API dokümantasyonu: https://kargo-takip-devops.onrender.com/docs
 
@@ -162,6 +162,17 @@ Her istek tek satırda, UTC zaman damgasıyla loglanır; her cevapta `X-Request-
 
 Log seviyesi duruma göre seçilir: 2xx/3xx → `INFO`, 4xx → `WARNING`, 5xx ve beklenmeyen hatalar → `ERROR`. Sık yoklanan `/health` istekleri gürültü yapmasın diye `DEBUG` seviyesinde yazılır. Uvicorn'un kendi erişim logu kapatılmıştır (`--no-access-log`), böylece her istek tek ve yapılandırılmış bir satırla görünür.
 
+## İzleme
+
+Uygulama birden fazla katmanda izlenir (ayrıntı: [docs/architecture.md](docs/architecture.md#7-dağıtım-ve-izleme-mimarisi)):
+
+- **UptimeRobot:** `/health` adresini dışarıdan 5 dakikada bir kontrol eder; 2xx/3xx dışında bir cevapta (ör. veritabanı erişilemezken dönen `503`) e-posta ile uyarır. Herkese açık durum sayfası: **https://stats.uptimerobot.com/frMnHTgDhJ**
+- **Render health check:** Render, container'ın `/health` adresini sürekli yoklar; sağlıksız sürümü trafiğe almaz.
+- **Render Logs ve Metrics:** İstek logları (`kargo.istek`) Render panelinde aranabilir; CPU, bellek ve istek grafikleri Metrics sekmesindedir.
+- **CI/CD:** Duman testleri ve deploy sonrası `/health` doğrulaması (bkz. CI/CD Hattı).
+
+> Ücretsiz planda Render 15 dakika istek almayınca servisi uyutur. UptimeRobot'un 5 dakikalık yoklaması servisi uyanık tutar; böylece ilk istekteki ~50 sn gecikme de ortadan kalkar.
+
 ## Ortam Değişkenleri
 
 Yapılandırma koddan ayrıdır ve ortam değişkenleriyle verilir (12-Factor App). Aynı Docker imajı yerelde, CI'da ve Render'da yalnızca bu değerler değiştirilerek çalışır. Geçersiz bir değer verilirse uygulama açılışta hata verip durur. Örnek dosya: [`.env.example`](.env.example).
@@ -192,7 +203,7 @@ Gizli bilgiler (ör. deploy hook adresi) depoya yazılmaz: Render'da *Environmen
 | 4 | Otomatik testler (pytest), GitHub Actions CI | ✅ |
 | 5 | Dockerfile, Docker image, container | ✅ |
 | 6 | Render'a bulut dağıtımı | ✅ |
-| 7 | CD, health check, loglama, izleme, güvenlik taraması | ⏳ |
+| 7 | CD, health check, loglama, izleme, güvenlik taraması | 🔄 |
 | 8 | Son testler, dokümantasyon, final sunumu | ⏳ |
 
 ## Bağlantılar
@@ -201,3 +212,4 @@ Gizli bilgiler (ör. deploy hook adresi) depoya yazılmaz: Render'da *Environmen
 - **Git Deposu:** https://github.com/ecemserik/kargo-takip-devops
 - **Bulut Uygulaması:** https://kargo-takip-devops.onrender.com
 - **API Dokümantasyonu (Swagger):** https://kargo-takip-devops.onrender.com/docs
+- **Durum Sayfası (UptimeRobot):** https://stats.uptimerobot.com/frMnHTgDhJ
