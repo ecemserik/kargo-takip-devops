@@ -6,16 +6,20 @@ on:
   pull_request:
     branches: [main]
 
+# En az yetki ilkesi: iş akışı depoyu yalnızca okuyabilir.
+permissions:
+  contents: read
+
 jobs:
   test:
     name: Lint ve testler
     runs-on: ubuntu-latest
     steps:
       - name: Kodu indir
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Python 3.12 kur
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
           cache: pip
@@ -26,12 +30,15 @@ jobs:
       - name: Kod stili kontrolü (Ruff)
         run: ruff check .
 
+      - name: Bağımlılık güvenlik açığı taraması (pip-audit)
+        run: pip-audit -r requirements.txt --strict
+
       - name: Testler ve coverage (pytest)
         run: pytest -v --cov=app --cov-report=term-missing --junitxml=test-results.xml
 
       - name: Test raporunu sakla
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: test-results
           path: test-results.xml
@@ -42,13 +49,34 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Kodu indir
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Docker image build
         run: docker build -t kargo-takip:${{ github.sha }} .
 
       - name: Image bilgisi
         run: docker images kargo-takip
+
+      - name: Image güvenlik taraması (Trivy)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: kargo-takip:${{ github.sha }}
+          scanners: vuln,secret
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true # yaması henüz çıkmamış açıklar build'i durdurmaz
+          exit-code: "1" # düzeltilebilir HIGH/CRITICAL açık varsa pipeline kırmızı
+          format: table
+
+      - name: Yapılandırma taraması (Trivy - Dockerfile ve gizli bilgi)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          scan-type: fs
+          scan-ref: .
+          scanners: misconfig,secret
+          severity: HIGH,CRITICAL
+          exit-code: "1"
+          format: table
+          skip-setup-trivy: true # Trivy bir önceki adımda kuruldu
 
       - name: Container'ı çalıştır
         run: docker run -d --name kargo -p 8000:8000 kargo-takip:${{ github.sha }}
@@ -102,12 +130,23 @@ jobs:
         env:
           DEPLOY_HOOK: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
         run: |
-          if [ -z "$DEPLOY_HOOK" ]; then
+          # Kopyalarken araya giren boşluk / satır sonlarını temizle
+          hook="$(printf '%s' "$DEPLOY_HOOK" | tr -d '[:space:]')"
+          if [ -z "$hook" ]; then
             echo "::error::RENDER_DEPLOY_HOOK_URL secret'ı tanımlı değil"
             exit 1
           fi
-          # ref parametresi: Render tam olarak testleri geçen bu commit'i deploy eder
-          curl -fsS -X POST "${DEPLOY_HOOK}&ref=${GITHUB_SHA}"
+          # Biçim kontrolü: anahtarı loglara yazmadan, yalnızca başını göstererek uyarır
+          case "$hook" in
+            https://api.render.com/deploy/srv-*\?key=*) ;;
+            *)
+              echo "::error::Secret beklenen biçimde değil (https://api.render.com/deploy/srv-...?key=... olmalı). Başlangıcı: ${hook:0:12}..., uzunluk: ${#hook}"
+              exit 1
+              ;;
+          esac
+          # ref parametresi: Render tam olarak testleri geçen bu commit'i deploy eder.
+          # -g: URL'deki [] {} karakterlerini kalıp olarak yorumlama
+          curl -fsS -g -X POST "${hook}&ref=${GITHUB_SHA}"
           echo
           echo "Deploy istendi: ${GITHUB_SHA::7}"
 

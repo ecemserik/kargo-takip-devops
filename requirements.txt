@@ -1,3 +1,6 @@
-# Uygulamanın çalışması için gerekenler (Docker image'a bunlar girer)
-fastapi
-uvicorn[standard]
+# Uygulamanın çalışması için gerekenler (Docker image'a bunlar girer).
+# Sürümler sabitlenmiştir: her build aynı bağımlılıklarla çalışır ve
+# pip-audit / Trivy taraması belirli sürümler üzerinde yapılır.
+# Güncellemeleri Dependabot haftalık PR olarak önerir (.github/dependabot.yml).
+fastapi==0.163.2
+uvicorn[standard]==0.54.0
