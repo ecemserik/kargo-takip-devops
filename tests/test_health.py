@@ -97,3 +97,14 @@ def test_beklenmeyen_hata_error_seviyesinde_loglanir(client, caplog, monkeypatch
             client.get("/shipments/KG100000175TR", headers={"X-Request-ID": "patla"})
     satir = next(r for r in caplog.records if "patla" in r.getMessage())
     assert satir.levelno == logging.ERROR
+
+
+def test_kok_adres_head_istegini_kabul_eder(client):
+    """TASK-23: Render loglarında görülen 'HEAD / 405 Method Not Allowed' hatası."""
+    response = client.head("/")
+    assert response.status_code == 200
+    assert response.content == b""
+
+
+def test_kok_adres_dokumantasyonda_yalnizca_get(client):
+    assert set(client.get("/openapi.json").json()["paths"]["/"]) == {"get"}
