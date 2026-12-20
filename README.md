@@ -134,7 +134,7 @@ flowchart LR
 
 | Aşama | Ne zaman | Ne yapar |
 |---|---|---|
-| `test` | Her push ve PR | Ruff lint, `pip-audit` bağımlılık taraması, 69 test, kapsam raporu, JUnit çıktısı |
+| `test` | Her push ve PR | Ruff lint, `pip-audit` bağımlılık taraması, 71 test, kapsam raporu, JUnit çıktısı |
 | `docker` | `test` geçerse | İmajı build eder, Trivy ile imaj + Dockerfile/gizli bilgi taraması yapar, container `healthy` olana kadar bekler, duman testlerini çalıştırır |
 | `deploy` | Yalnızca `main`'e merge, önceki iki aşama geçerse | Render deploy hook'unu **o commit'e sabitlenmiş** şekilde (`ref=<sha>`) tetikler, ardından canlı `/health` cevabındaki `commit` alanı beklenen commit'e eşit ve `durum` `ok` olana kadar bekler (en çok 10 dk) |
 

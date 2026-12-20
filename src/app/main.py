@@ -5,7 +5,7 @@ import time
 import uuid
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, Request, Response
 
 from app import database
 from app.config import load_settings
@@ -54,7 +54,7 @@ async def lifespan(app: FastAPI):
 app = FastAPI(
     title="Kargo Gönderi Takip Sistemi",
     description="Gönderi oluşturma, takip numarasıyla sorgulama ve durum takibi API'si.",
-    version="0.8.0",
+    version="0.8.1",
     lifespan=lifespan,
 )
 
@@ -104,6 +104,16 @@ async def log_requests(request: Request, call_next):
 
 app.include_router(health_router)
 app.include_router(shipments_router)
+
+
+@app.head("/", include_in_schema=False)
+def root_head() -> Response:
+    """Gövdesiz yoklamalar için (Render ve izleme araçları HEAD / gönderir).
+
+    Önceden yalnızca GET tanımlı olduğu için bu istekler 405 Method Not Allowed
+    alıyor ve loglarda hata gibi görünüyordu (bkz. TASK-23).
+    """
+    return Response(status_code=200)
 
 
 @app.get("/", tags=["Genel"])

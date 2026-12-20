@@ -1,6 +1,8 @@
 [tool.pytest.ini_options]
 pythonpath = ["src"]
 testpaths = ["tests"]
+# Uyarılar hata sayılır: kullanımdan kalkan bir API sessizce birikmez, CI'da hemen görünür.
+filterwarnings = ["error"]
 
 [tool.ruff]
 line-length = 88
