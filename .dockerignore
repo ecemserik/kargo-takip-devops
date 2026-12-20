@@ -11,6 +11,7 @@ __pycache__/
 htmlcov/
 test-results.xml
 tests/
+scripts/
 docs/
 *.db
 *.sqlite3
