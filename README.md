@@ -119,6 +119,26 @@ Uygulama Render üzerinde Docker runtime ile, Frankfurt bölgesinde ücretsiz pl
 
 Canlı adres: **https://kargo-takip-devops.onrender.com** · API dokümantasyonu: https://kargo-takip-devops.onrender.com/docs
 
+## Sağlık Kontrolü ve Loglama
+
+`GET /health` uygulamanın ve veritabanının durumunu döner. Docker `HEALTHCHECK`, CI duman testi, Render health check ve harici izleme bu adresi kullanır.
+
+```json
+{"durum":"ok","veritabani":"ok","surum":"0.7.0","ortam":"production","calisma_suresi_sn":312.4,"zaman":"2026-12-20T15:54:49+00:00"}
+```
+
+- Veritabanına erişilemezse **503** döner ("süreç ayakta ama iş görmüyor" durumu da yakalanır).
+- Gövdesiz yoklama yapan araçlar için `HEAD /health` desteklenir.
+
+Her istek tek satırda, UTC zaman damgasıyla loglanır; her cevapta `X-Request-ID` başlığı bulunur (istemci gönderirse aynısı kullanılır):
+
+```
+2026-12-20T15:54:49Z INFO [kargo.istek] id=5c70ce84dc6f yontem=GET yol=/shipments/KG100000175TR durum=200 sure_ms=6.6
+2026-12-20T15:54:49Z WARNING [kargo.istek] id=5ad693ade6d5 yontem=GET yol=/shipments/KG100000176TR durum=422 sure_ms=2.4
+```
+
+Log seviyesi duruma göre seçilir: 2xx/3xx → `INFO`, 4xx → `WARNING`, 5xx ve beklenmeyen hatalar → `ERROR`. Sık yoklanan `/health` istekleri gürültü yapmasın diye `DEBUG` seviyesinde yazılır. Uvicorn'un kendi erişim logu kapatılmıştır (`--no-access-log`), böylece her istek tek ve yapılandırılmış bir satırla görünür.
+
 ## Ortam Değişkenleri
 
 Yapılandırma koddan ayrıdır ve ortam değişkenleriyle verilir (12-Factor App). Aynı Docker imajı yerelde, CI'da ve Render'da yalnızca bu değerler değiştirilerek çalışır. Geçersiz bir değer verilirse uygulama açılışta hata verip durur. Örnek dosya: [`.env.example`](.env.example).

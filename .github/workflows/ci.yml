@@ -67,12 +67,14 @@ jobs:
       - name: Duman testi (smoke test)
         run: |
           set -e
-          echo "1) Ana sayfa"
+          echo "1) Sağlık kontrolü -> 200, durum ok"
+          curl -fsS http://127.0.0.1:8000/health | tee /dev/stderr | grep -q '"durum":"ok"'
+          echo "2) Ana sayfa"
           curl -fsS http://127.0.0.1:8000/
           echo
-          echo "2) Örnek gönderi sorgusu -> 200, Teslim edildi"
+          echo "3) Örnek gönderi sorgusu -> 200, Teslim edildi"
           curl -fsS http://127.0.0.1:8000/shipments/KG100000175TR | grep -q TESLIM_EDILDI
-          echo "3) Kontrol hanesi hatalı numara -> 422"
+          echo "4) Kontrol hanesi hatalı numara -> 422"
           code=$(curl -s -o /dev/null -w "%{http_code}" http://127.0.0.1:8000/shipments/KG100000176TR)
           test "$code" = "422"
           echo "Tüm duman testleri geçti"
