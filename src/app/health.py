@@ -39,6 +39,7 @@ def _health_body(request: Request, db_ok: bool) -> dict:
         "veritabani": "ok" if db_ok else "erisilemiyor",
         "surum": request.app.version,
         "ortam": settings.app_env,
+        "commit": settings.git_commit,
         "calisma_suresi_sn": round(time.monotonic() - _STARTED_AT, 1),
         "zaman": datetime.now(UTC).isoformat(timespec="seconds"),
     }
