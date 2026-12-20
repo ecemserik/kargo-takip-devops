@@ -26,6 +26,7 @@ class Settings:
     app_env: str
     log_level: str
     seed_data: bool
+    git_commit: str = "yerel"
 
 
 def parse_bool(name: str, value: str) -> bool:
@@ -55,4 +56,12 @@ def load_settings(environ: Mapping[str, str] | None = None) -> Settings:
 
     seed_data = parse_bool("SEED_DATA", env.get("SEED_DATA", "true"))
 
-    return Settings(app_env=app_env, log_level=log_level, seed_data=seed_data)
+    # Çalışan kodun hangi commit'ten geldiği. Render bunu RENDER_GIT_COMMIT ile
+    # kendisi verir; CD hattı deploy sonrası doğru sürümün canlıda olduğunu
+    # /health cevabındaki bu alanla doğrular.
+    commit = (env.get("RENDER_GIT_COMMIT") or env.get("GIT_COMMIT") or "").strip()
+    git_commit = commit[:7] if commit else "yerel"
+
+    return Settings(
+        app_env=app_env, log_level=log_level, seed_data=seed_data, git_commit=git_commit
+    )

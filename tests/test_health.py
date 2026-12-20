@@ -17,6 +17,7 @@ def test_health_saglikliyken_200_ve_ozet_bilgi(client):
     assert body["veritabani"] == "ok"
     assert body["surum"] == main_module.app.version
     assert body["ortam"] == main_module.settings.app_env
+    assert body["commit"] == main_module.settings.git_commit
     assert body["calisma_suresi_sn"] >= 0
     assert body["zaman"].endswith("+00:00")
 

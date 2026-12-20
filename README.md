@@ -113,18 +113,41 @@ docker ps   # STATUS: (healthy)
 
 ### Bulut (Render)
 
-Uygulama Render üzerinde Docker runtime ile, Frankfurt bölgesinde ücretsiz planda çalışır. `main` dalına yapılan her merge otomatik deploy tetikler. Render `PORT` ortam değişkenini kendisi verir; Dockerfile bunu okur.
+Uygulama Render üzerinde Docker runtime ile, Frankfurt bölgesinde ücretsiz planda çalışır. Render `PORT` ortam değişkenini kendisi verir; Dockerfile bunu okur. Deploy'u Render kendi başına değil, aşağıdaki CI/CD hattı tetikler.
 
 > Not: Ücretsiz planda servis 15 dakika boşta kalınca uyur; ilk istek ~50 sn gecikebilir.
 
 Canlı adres: **https://kargo-takip-devops.onrender.com** · API dokümantasyonu: https://kargo-takip-devops.onrender.com/docs
+
+## CI/CD Hattı
+
+Tek bir GitHub Actions iş akışı ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) üç aşamadan oluşur:
+
+```mermaid
+flowchart LR
+    A[Push / PR] --> B[test<br/>Ruff + pytest + kapsam]
+    B --> C[docker<br/>build + healthy + duman testi]
+    C -->|yalnızca main| D[deploy<br/>Render deploy hook]
+    D --> E[doğrulama<br/>/health commit = GITHUB_SHA]
+```
+
+| Aşama | Ne zaman | Ne yapar |
+|---|---|---|
+| `test` | Her push ve PR | Ruff lint, 69 test, kapsam raporu, JUnit çıktısı |
+| `docker` | `test` geçerse | İmajı build eder, container `healthy` olana kadar bekler, duman testlerini çalıştırır |
+| `deploy` | Yalnızca `main`'e merge, önceki iki aşama geçerse | Render deploy hook'unu **o commit'e sabitlenmiş** şekilde (`ref=<sha>`) tetikler, ardından canlı `/health` cevabındaki `commit` alanı beklenen commit'e eşit ve `durum` `ok` olana kadar bekler (en çok 10 dk) |
+
+- Render'ın kendi **Auto-Deploy** özelliği kapalıdır; testleri geçmeyen kod canlıya çıkamaz.
+- Deploy hook adresi gizli bilgidir; depoda değil, GitHub **Secrets** altında (`RENDER_DEPLOY_HOOK_URL`) tutulur.
+- `production` GitHub Environment'ı kullanılır; her deploy deponun *Deployments* bölümünde görünür. Aynı anda iki deploy çalışmaz (`concurrency`).
+- Canlı sürümün hangi commit'ten geldiği `GET /health` cevabındaki `commit` alanında görünür (Render'ın `RENDER_GIT_COMMIT` değişkeni).
 
 ## Sağlık Kontrolü ve Loglama
 
 `GET /health` uygulamanın ve veritabanının durumunu döner. Docker `HEALTHCHECK`, CI duman testi, Render health check ve harici izleme bu adresi kullanır.
 
 ```json
-{"durum":"ok","veritabani":"ok","surum":"0.7.0","ortam":"production","calisma_suresi_sn":312.4,"zaman":"2026-12-20T15:54:49+00:00"}
+{"durum":"ok","veritabani":"ok","surum":"0.8.0","ortam":"production","commit":"cbe209c","calisma_suresi_sn":312.4,"zaman":"2026-12-20T15:54:49+00:00"}
 ```
 
 - Veritabanına erişilemezse **503** döner ("süreç ayakta ama iş görmüyor" durumu da yakalanır).

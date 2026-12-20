@@ -40,8 +40,9 @@ async def lifespan(app: FastAPI):
     if settings.seed_data:
         seed_if_empty()
     logger.info(
-        "Uygulama başlatıldı: ortam=%s, log_seviyesi=%s, ornek_veri=%s, veritabani=%s",
+        "Uygulama başlatıldı: ortam=%s, commit=%s, log_seviyesi=%s, ornek_veri=%s, veritabani=%s",
         settings.app_env,
+        settings.git_commit,
         settings.log_level,
         settings.seed_data,
         database.DB_PATH,
@@ -53,7 +54,7 @@ async def lifespan(app: FastAPI):
 app = FastAPI(
     title="Kargo Gönderi Takip Sistemi",
     description="Gönderi oluşturma, takip numarasıyla sorgulama ve durum takibi API'si.",
-    version="0.7.0",
+    version="0.8.0",
     lifespan=lifespan,
 )
 

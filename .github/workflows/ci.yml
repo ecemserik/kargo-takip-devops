@@ -1,4 +1,4 @@
-name: CI
+name: CI/CD
 
 on:
   push:
@@ -82,3 +82,55 @@ jobs:
       - name: Container logları
         if: always()
         run: docker logs kargo
+
+  deploy:
+    name: Render'a deploy ve doğrulama (CD)
+    needs: [test, docker] # lint, test ve Docker duman testi geçmeden deploy edilmez
+    # Yalnızca main'e push (merge) olduğunda çalışır; PR'larda deploy yapılmaz
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment:
+      name: production
+      url: https://kargo-takip-devops.onrender.com
+    concurrency: # aynı anda iki deploy çalışmaz; sıraya girer
+      group: production-deploy
+      cancel-in-progress: false
+    env:
+      APP_URL: https://kargo-takip-devops.onrender.com
+    steps:
+      - name: Render deploy hook'unu tetikle
+        env:
+          DEPLOY_HOOK: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
+        run: |
+          if [ -z "$DEPLOY_HOOK" ]; then
+            echo "::error::RENDER_DEPLOY_HOOK_URL secret'ı tanımlı değil"
+            exit 1
+          fi
+          # ref parametresi: Render tam olarak testleri geçen bu commit'i deploy eder
+          curl -fsS -X POST "${DEPLOY_HOOK}&ref=${GITHUB_SHA}"
+          echo
+          echo "Deploy istendi: ${GITHUB_SHA::7}"
+
+      - name: Canlı sürümü doğrula (/health)
+        run: |
+          expected="${GITHUB_SHA::7}"
+          echo "Beklenen commit: $expected"
+          for i in $(seq 1 40); do
+            body=$(curl -sS --max-time 60 "$APP_URL/health" || true)
+            echo "Deneme $i: $body"
+            if echo "$body" | grep -q "\"commit\":\"$expected\"" \
+               && echo "$body" | grep -q '"durum":"ok"'; then
+              echo "Canlıda $expected sağlıklı çalışıyor"
+              {
+                echo "### Deploy başarılı"
+                echo ""
+                echo "- Commit: \`$expected\`"
+                echo "- Adres: $APP_URL"
+                echo "- Sağlık: \`$body\`"
+              } >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+            sleep 15
+          done
+          echo "::error::Yeni sürüm 10 dakika içinde canlıda sağlıklı görünmedi"
+          exit 1

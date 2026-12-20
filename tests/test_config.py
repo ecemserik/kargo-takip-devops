@@ -10,7 +10,9 @@ from app.config import Settings, load_settings, parse_bool
 
 def test_varsayilan_degerler():
     settings = load_settings({})
-    assert settings == Settings(app_env="development", log_level="INFO", seed_data=True)
+    assert settings == Settings(
+        app_env="development", log_level="INFO", seed_data=True, git_commit="yerel"
+    )
 
 
 def test_degerler_ortamdan_okunur_ve_normalize_edilir():
@@ -59,3 +61,12 @@ def test_seed_kapaliyken_veritabani_bos_baslar(tmp_path, monkeypatch):
     with TestClient(main_module.app) as client:
         assert client.get("/shipments").json() == []
         assert client.get("/").json()["ortam"] == "test"
+
+
+def test_render_commit_kisaltilarak_okunur():
+    settings = load_settings({"RENDER_GIT_COMMIT": "cbe209c1234567890abcdef"})
+    assert settings.git_commit == "cbe209c"
+
+
+def test_git_commit_yedek_degiskenden_okunur():
+    assert load_settings({"GIT_COMMIT": "abcdef0123"}).git_commit == "abcdef0"
