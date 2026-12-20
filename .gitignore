@@ -22,3 +22,6 @@ htmlcov/
 .vscode/
 .idea/
 .DS_Store
+
+# Fonksiyonel test çıktısı
+fonksiyonel-test-raporu.md

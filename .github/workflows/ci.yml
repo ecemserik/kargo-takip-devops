@@ -173,3 +173,21 @@ jobs:
           done
           echo "::error::Yeni sürüm 10 dakika içinde canlıda sağlıklı görünmedi"
           exit 1
+
+      - name: Kodu indir (fonksiyonel test script'i için)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Canlı fonksiyonel test (F1-F4 + hata senaryoları)
+        run: |
+          set +e
+          python3 scripts/canli_fonksiyonel_test.py --url "$APP_URL" --rapor fonksiyonel-test-raporu.md
+          sonuc=$?
+          cat fonksiyonel-test-raporu.md >> "$GITHUB_STEP_SUMMARY"
+          exit $sonuc
+
+      - name: Fonksiyonel test raporunu sakla
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: fonksiyonel-test-raporu
+          path: fonksiyonel-test-raporu.md

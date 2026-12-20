@@ -72,6 +72,7 @@ Ders yönergesine uygun olarak aşağıdakiler kapsam dışıdır:
 kargo-takip-devops/
 ├── src/                  # Uygulama kaynak kodları
 ├── tests/                # Otomatik testler
+├── scripts/              # Canlı fonksiyonel test
 ├── docs/                 # Mimari doküman
 │   └── architecture.md
 ├── .github/workflows/    # GitHub Actions CI/CD
@@ -120,6 +121,18 @@ Uygulama Render üzerinde Docker runtime ile, Frankfurt bölgesinde ücretsiz pl
 
 Canlı adres: **https://kargo-takip-devops.onrender.com** · API dokümantasyonu: https://kargo-takip-devops.onrender.com/docs
 
+## Fonksiyonel Test (canlı ortam)
+
+Birim ve API testleri (`pytest`, 71 test) uygulamayı içeriden dener. Buna ek olarak [`scripts/canli_fonksiyonel_test.py`](scripts/canli_fonksiyonel_test.py) çalışan sistemi **dışarıdan, gerçek bir kullanıcı gibi** HTTPS üzerinden dener: gönderi oluşturur (F1), sorgular (F2), durumunu teslim edilene kadar adım adım ilerletir ve geçersiz geçişlerin reddedildiğini kontrol eder (F3), listeleme ve filtreyi doğrular (F4), ardından hata senaryolarını (422, 404, 409) dener. Yalnızca Python standart kütüphanesini kullanır.
+
+```bash
+python3 scripts/canli_fonksiyonel_test.py                                   # canlı Render adresi
+python3 scripts/canli_fonksiyonel_test.py --url http://127.0.0.1:8000       # yerel / Docker
+python3 scripts/canli_fonksiyonel_test.py --rapor fonksiyonel-test-raporu.md # Markdown rapor
+```
+
+Her istek `X-Request-ID: fonk-NN` başlığıyla gönderilir; aynı istekler Render loglarında aranarak bulunabilir. Script her deploy'dan sonra CD hattında otomatik çalışır.
+
 ## CI/CD Hattı
 
 Tek bir GitHub Actions iş akışı ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) üç aşamadan oluşur:
@@ -130,6 +143,7 @@ flowchart LR
     B --> C[docker<br/>build + Trivy + healthy + duman testi]
     C -->|yalnızca main| D[deploy<br/>Render deploy hook]
     D --> E[doğrulama<br/>/health commit = GITHUB_SHA]
+    E --> F[canlı fonksiyonel test<br/>17 senaryo]
 ```
 
 | Aşama | Ne zaman | Ne yapar |
@@ -137,6 +151,7 @@ flowchart LR
 | `test` | Her push ve PR | Ruff lint, `pip-audit` bağımlılık taraması, 71 test, kapsam raporu, JUnit çıktısı |
 | `docker` | `test` geçerse | İmajı build eder, Trivy ile imaj + Dockerfile/gizli bilgi taraması yapar, container `healthy` olana kadar bekler, duman testlerini çalıştırır |
 | `deploy` | Yalnızca `main`'e merge, önceki iki aşama geçerse | Render deploy hook'unu **o commit'e sabitlenmiş** şekilde (`ref=<sha>`) tetikler, ardından canlı `/health` cevabındaki `commit` alanı beklenen commit'e eşit ve `durum` `ok` olana kadar bekler (en çok 10 dk) |
+| `deploy` → fonksiyonel test | Deploy doğrulandıktan sonra | `scripts/canli_fonksiyonel_test.py` canlı adrese karşı 17 senaryo çalıştırır (F1–F4 uçtan uca + 404/409/422 hata durumları); rapor iş özetine ve artifact olarak eklenir |
 
 - Render'ın kendi **Auto-Deploy** özelliği kapalıdır; testleri geçmeyen kod canlıya çıkamaz.
 - Deploy hook adresi gizli bilgidir; depoda değil, GitHub **Secrets** altında (`RENDER_DEPLOY_HOOK_URL`) tutulur.
