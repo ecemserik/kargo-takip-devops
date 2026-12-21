@@ -2,5 +2,5 @@
 # Sürümler sabitlenmiştir: her build aynı bağımlılıklarla çalışır ve
 # pip-audit / Trivy taraması belirli sürümler üzerinde yapılır.
 # Güncellemeleri Dependabot haftalık PR olarak önerir (.github/dependabot.yml).
-fastapi==0.168.2
+fastapi==0.168.3
 uvicorn[standard]==0.58.0
