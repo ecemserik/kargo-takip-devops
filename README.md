@@ -163,7 +163,7 @@ flowchart LR
 `GET /health` uygulamanın ve veritabanının durumunu döner. Docker `HEALTHCHECK`, CI duman testi, Render health check ve harici izleme bu adresi kullanır.
 
 ```json
-{"durum":"ok","veritabani":"ok","surum":"0.8.0","ortam":"production","commit":"cbe209c","calisma_suresi_sn":312.4,"zaman":"2026-12-20T15:54:49+00:00"}
+{"durum":"ok","veritabani":"ok","surum":"1.0.0","ortam":"production","commit":"cbe209c","calisma_suresi_sn":312.4,"zaman":"2026-12-20T15:54:49+00:00"}
 ```
 
 - Veritabanına erişilemezse **503** döner ("süreç ayakta ama iş görmüyor" durumu da yakalanır).
@@ -227,8 +227,19 @@ Gizli bilgiler (ör. deploy hook adresi) depoya yazılmaz: Render'da *Environmen
 | 4 | Otomatik testler (pytest), GitHub Actions CI | ✅ |
 | 5 | Dockerfile, Docker image, container | ✅ |
 | 6 | Render'a bulut dağıtımı | ✅ |
-| 7 | CD, health check, loglama, izleme, güvenlik taraması | 🔄 |
-| 8 | Son testler, dokümantasyon, final sunumu | ⏳ |
+| 7 | CD, health check, loglama, izleme, güvenlik taraması | ✅ |
+| 8 | Canlı fonksiyonel testler, dokümantasyon, final raporu ve demo videosu | ✅ |
+
+## Sürüm Geçmişi
+
+| Sürüm | İçerik |
+|---|---|
+| 0.5.0 | F1–F4 temel fonksiyonlar, 42 test, CI |
+| 0.6.0 | Ortam değişkenleriyle yapılandırma (12-Factor) |
+| 0.7.0 | `/health` uç noktası ve yapılandırılmış istek loglama |
+| 0.8.0 | CD hattı: Render deploy hook + canlı sürüm doğrulaması |
+| 0.8.1 | Güvenlik taramaları, `HEAD /` düzeltmesi, bağımlılık güncellemeleri |
+| **1.0.0** | Canlı fonksiyonel testler, tamamlanan dokümantasyon, final teslimi |
 
 ## Bağlantılar
 
